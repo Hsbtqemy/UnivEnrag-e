@@ -3,7 +3,8 @@
 Une sauvegarde est une archive `sauvegarde-AAAAMMJJ-HHMMSS.tar.gz` qui contient :
   db.sqlite3      copie cohérente faite par l'API de sauvegarde de SQLite (jamais un `cp`
                   sur une base en WAL, qui peut donner une copie corrompue) ;
-  manifest.json   date, empreinte SHA-256 de la base, migrations appliquées.
+  manifest.json   date, empreinte SHA-256 de la base, migrations appliquées, fichiers ;
+  fichiers/       les fichiers envoyés par les membres (comptes rendus), tels quels.
 
 La restauration vérifie l'empreinte et l'intégrité, refuse une base plus récente que le
 code, fait d'abord une sauvegarde de l'état courant, puis remplace la base en place.
@@ -11,6 +12,7 @@ code, fait d'abord une sauvegarde de l'état courant, puis remplace la base en p
 
 import hashlib
 import json
+import shutil
 import sqlite3
 import tarfile
 import tempfile
@@ -27,6 +29,7 @@ PREFIX = "sauvegarde-"
 SUFFIX = ".tar.gz"
 DB_NAME = "db.sqlite3"
 MANIFEST_NAME = "manifest.json"
+FILES_DIR = "fichiers"
 
 
 class BackupError(Exception):
@@ -58,6 +61,16 @@ def _applied_migrations() -> list[str]:
     return sorted(f"{app}.{name}" for app, name in applied)
 
 
+def _media_files() -> list[tuple[Path, str]]:
+    """Fichiers envoyés, avec leur chemin relatif dans `MEDIA_ROOT`."""
+    root = Path(settings.MEDIA_ROOT)
+    if not root.is_dir():
+        return []
+    return sorted(
+        (path, path.relative_to(root).as_posix()) for path in root.rglob("*") if path.is_file()
+    )
+
+
 def create(directory: Path | None = None, *, label: str = "") -> Path:
     """Écrit une archive dans `directory` (par défaut `settings.BACKUP_DIR`)."""
     directory = Path(directory or settings.BACKUP_DIR)
@@ -65,6 +78,7 @@ def create(directory: Path | None = None, *, label: str = "") -> Path:
     now = timezone.now()
     name = f"{PREFIX}{timezone.localtime(now):%Y%m%d-%H%M%S}{f'-{label}' if label else ''}"
     target = directory / f"{name}{SUFFIX}"
+    media = _media_files()
     with tempfile.TemporaryDirectory() as tmp:
         db_copy = Path(tmp) / DB_NAME
         with sqlite3.connect(db_copy) as destination:
@@ -75,6 +89,7 @@ def create(directory: Path | None = None, *, label: str = "") -> Path:
             "created_at": now.isoformat(),
             "sha256": _sha256(db_copy),
             "migrations": _applied_migrations(),
+            "files": {name: _sha256(path) for path, name in media},
         }
         (Path(tmp) / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2))
         # Écrite à côté puis renommée : une archive à moitié écrite ne passe jamais
@@ -83,6 +98,8 @@ def create(directory: Path | None = None, *, label: str = "") -> Path:
         with tarfile.open(partial, "w:gz") as archive:
             archive.add(db_copy, arcname=DB_NAME)
             archive.add(Path(tmp) / MANIFEST_NAME, arcname=MANIFEST_NAME)
+            for path, name in media:
+                archive.add(path, arcname=f"{FILES_DIR}/{name}")
         partial.rename(target)
     return target
 
@@ -103,9 +120,15 @@ def rotate(directory: Path | None = None, *, keep_days: int | None = None) -> in
 def _extract(archive: Path, into: Path) -> dict:
     try:
         with tarfile.open(archive, "r:gz") as tar:
-            names = set(tar.getnames())
-            if names != {DB_NAME, MANIFEST_NAME}:
+            members = tar.getmembers()
+            names = {m.name for m in members}
+            files = [m for m in members if m.name.startswith(f"{FILES_DIR}/")]
+            if not {DB_NAME, MANIFEST_NAME} <= names or any(
+                m.name not in (DB_NAME, MANIFEST_NAME, FILES_DIR) and m not in files
+                for m in members
+            ):
                 raise BackupError("Cette archive n'est pas une sauvegarde du site.")
+            # `filter="data"` refuse les liens, les chemins absolus et les « .. ».
             tar.extractall(into, filter="data")
     except (tarfile.TarError, OSError) as error:
         raise BackupError(f"Archive illisible : {error}") from error
@@ -113,6 +136,11 @@ def _extract(archive: Path, into: Path) -> dict:
     if _sha256(into / DB_NAME) != manifest.get("sha256"):
         raise BackupError("L'empreinte ne correspond pas : la base a été modifiée ou abîmée.")
     _check_integrity(into / DB_NAME)
+    # Les sauvegardes d'avant les fichiers joints n'ont pas de clé « files ».
+    for name, digest in manifest.get("files", {}).items():
+        path = into / FILES_DIR / name
+        if not path.is_file() or _sha256(path) != digest:
+            raise BackupError(f"Fichier manquant ou abîmé dans l'archive : {name}.")
     return manifest
 
 
@@ -138,4 +166,16 @@ def restore(archive: Path) -> tuple[dict, Path]:
         with sqlite3.connect(Path(tmp) / DB_NAME) as source:
             source.backup(_live_connection())
         source.close()
+        _restore_files(Path(tmp) / FILES_DIR, manifest.get("files", {}))
     return manifest, safety
+
+
+def _restore_files(source: Path, names) -> None:
+    """Remet les fichiers de l'archive. Ceux déjà présents restent : un fichier envoyé ne
+    change jamais sous son nom (tiré au hasard), et la base restaurée ne pointe que vers
+    ceux de l'archive."""
+    root = Path(settings.MEDIA_ROOT)
+    for name in names:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, target)

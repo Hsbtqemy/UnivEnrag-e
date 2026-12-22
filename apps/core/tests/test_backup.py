@@ -122,3 +122,29 @@ def test_full_backup_download_is_for_the_superuser_only(backup_dir, admin_user, 
     response = admin.post(reverse("accounts:backup"))
     assert response.status_code == 200
     assert response["Content-Disposition"].startswith('attachment; filename="sauvegarde-')
+
+
+def test_uploaded_files_travel_with_the_backup(backup_dir, media_root):
+    """Les fichiers joints (comptes rendus) sont dans l'archive et reviennent à la
+    restauration ; un fichier abîmé dans l'archive la rend inutilisable."""
+    stored = media_root / "comptes-rendus" / "2026" / "abc.pdf"
+    stored.parent.mkdir(parents=True)
+    stored.write_bytes(b"%PDF-1.4 contenu")
+    archive = backup.create()
+    assert "comptes-rendus/2026/abc.pdf" in _manifest(archive)["files"]
+
+    stored.unlink()
+    backup.restore(archive)
+    assert stored.read_bytes() == b"%PDF-1.4 contenu"
+
+
+def test_archive_with_a_damaged_file_is_refused(backup_dir, media_root, tmp_path):
+    stored = media_root / "comptes-rendus" / "abc.pdf"
+    stored.parent.mkdir(parents=True)
+    stored.write_bytes(b"%PDF-1.4")
+    archive = backup.create()
+    bad = _rewrite(
+        archive, tmp_path / "abimee.tar.gz", extra=[("fichiers/comptes-rendus/abc.pdf", b"x")]
+    )
+    with pytest.raises(backup.BackupError, match="abîmé"):
+        backup.check(bad)

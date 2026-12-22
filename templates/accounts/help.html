@@ -15,6 +15,7 @@
     <li><a href="#confirmer">Confirmer des événements</a></li>
     <li><a href="#statut">Changer le statut, masquer, supprimer</a></li>
     <li><a href="#publier">Publier</a></li>
+    <li><a href="#comptes-rendus">Comptes rendus</a></li>
     <li><a href="#page-publique">Page publique, actualités, contact</a></li>
     <li><a href="#salles">Salles</a></li>
     <li><a href="#verrou">Verrou et historique</a></li>
@@ -74,10 +75,18 @@
     <li><strong>Masqué</strong> : pour une erreur ou un doublon. Il disparaît de l'agenda, des flux, de la page publique et du grand écran, sans être effacé. <strong>Gestion → Événements masqués</strong> les liste, pour leur rendre un statut.</li>
   </ul>
   <p>Quitter « Confirmé » ramène l'idée d'origine à « En préparation » s'il ne lui reste aucun événement confirmé.</p>
-  <p><strong>Supprimer définitivement…</strong>, en bas du cadre Gestion de la fiche, efface l'événement et son historique, après une page de confirmation. Le journal d'activité garde le titre, la date et le statut. À réserver aux déchets : un événement déjà annoncé disparaît du flux des personnes abonnées sans qu'elles soient prévenues. S'il n'aura simplement pas lieu, « Annulé » ou « À reprogrammer » le disent ; pour le retirer sans rien perdre, « Masqué ».</p>
+  <p><strong>Supprimer définitivement…</strong>, en bas du cadre Gestion de la fiche, efface l'événement et son historique, après une page de confirmation. Le journal d'activité garde le titre, la date et le statut. À réserver aux déchets : un événement déjà annoncé disparaît du flux des personnes abonnées sans qu'elles soient prévenues. S'il n'aura simplement pas lieu, « Annulé » ou « À reprogrammer » le disent ; pour le retirer sans rien perdre, « Masqué ». Un événement qui a un compte rendu ne se supprime plus.</p>
 
   <h2 id="publier">Publier</h2>
   <p>Rien n'est public par défaut. <strong>Gestion → Demandes de publication</strong> liste ce que les membres souhaitent voir sur l'agenda public : « Publier » ou « Ne pas publier ». Un événement n'est visible de l'extérieur que s'il est à la fois <strong>confirmé et publié</strong> ; ses intervenants seulement si la case correspondante est cochée.</p>
+
+  <h2 id="comptes-rendus">Comptes rendus</h2>
+  <p>Tout membre écrit ou complète le compte rendu d'un événement commencé, depuis sa fiche, quel que soit le réglage « Les membres modifient l'agenda ». Le cadre <strong>Gestion du compte rendu</strong>, sous le texte, dépend des droits :</p>
+  <ul>
+    <li><strong>Page publique</strong> : « Publier le texte sur la page publique », si l'événement est lui-même confirmé et publié. Le fichier joint et le lien vers les notes restent internes, sauf si « Publier aussi le fichier et le lien » est coché (un pad est souvent modifiable par qui a son adresse). Relisez avant : un texte publié est lu par les moteurs de recherche, avec le nom des auteurs qui ne l'ont pas masqué.</li>
+    <li><strong>Modération</strong> : « Masquer le compte rendu », avec un motif affiché à sa place. Masquer retire aussi de la page publique ; « Rétablir » le rend. Rien n'est supprimé.</li>
+    <li><strong>Agenda</strong> : dans « Historique du compte rendu », « Revenir à cette version » remet un texte précédent, avec son fichier ; ce retour est lui-même noté.</li>
+  </ul>
 
   <h2 id="page-publique">Page publique, actualités, contact</h2>
   <p>Avec le droit « Page publique » :</p>
@@ -110,9 +119,9 @@
   <p>Sur la fiche d'un événement, « Verrouiller » empêche toute modification par les membres. L'historique montre chaque changement ; « Restaurer » revient à une version, et la restauration est elle-même notée.</p>
 
   <h2 id="donnees">Données personnelles</h2>
-  <p>Une personne peut demander que son nom disparaisse : Administration → Personnes, cochez-la, action « Anonymiser ». Toutes ses contributions affichent alors « Anonyme ». Vérifiez à la main les champs libres où son nom pourrait figurer : intervenants d'un événement, organisateurs d'une idée, e-mail d'une proposition. Le contact affiché sur la page « Données personnelles » se règle dans les Réglages du site.</p>
+  <p>Une personne peut demander que son nom disparaisse : Administration → Personnes, cochez-la, action « Anonymiser ». Toutes ses contributions affichent alors « Anonyme ». Vérifiez à la main les champs libres où son nom pourrait figurer : intervenants d'un événement, organisateurs d'une idée, e-mail d'une proposition, texte d'un compte rendu (à masquer ou à faire corriger s'il la nomme). Le contact affiché sur la page « Données personnelles » se règle dans les Réglages du site.</p>
 
   <h2 id="sauvegardes">Sauvegardes</h2>
-  <p>Le serveur sauvegarde la base chaque nuit et garde 30 jours d'archives. L'administrateur principal peut en télécharger une à tout moment : <strong>Gestion → Sauvegarde complète</strong>. Gardez-la en lieu sûr, elle contient tout, y compris les comptes de gestion. La restauration se fait sur le serveur (voir <code>docs/deploiement.md</code>).</p>
+  <p>Le serveur sauvegarde la base et les fichiers joints aux comptes rendus chaque nuit, et garde 30 jours d'archives. L'administrateur principal peut en télécharger une à tout moment : <strong>Gestion → Sauvegarde complète</strong>. Gardez-la en lieu sûr, elle contient tout, y compris les comptes de gestion. La restauration se fait sur le serveur (voir <code>docs/deploiement.md</code>).</p>
 </div>
 {% endblock %}

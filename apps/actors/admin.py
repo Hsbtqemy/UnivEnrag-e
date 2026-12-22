@@ -25,7 +25,8 @@ class ActorAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             f"{count} personne(s) anonymisée(s). Vérifiez à la main les champs libres : "
-            "e-mail du porteur d'une proposition, intervenants pressentis.",
+            "e-mail du porteur d'une proposition, intervenants pressentis, "
+            "texte des comptes rendus.",
             messages.SUCCESS,
         )
 

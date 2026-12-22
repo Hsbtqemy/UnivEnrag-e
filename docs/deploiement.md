@@ -8,7 +8,7 @@ Le site tourne sur un serveur Linux avec Docker : trois conteneurs, une base SQL
 | `cron` | les tâches planifiées (`deploy/crontab`) : sauvegarde à 3 h, purges, idées réalisées. |
 | `caddy` | HTTPS automatique (Let's Encrypt), fichiers statiques, relais vers `app`. |
 
-Volumes : `donnees` (base et sauvegardes : **le seul à protéger**), `statiques` (régénéré), `caddy_data` (certificats).
+Volumes : `donnees` (base, fichiers joints dans `/data/fichiers` et sauvegardes : **le seul à protéger**), `statiques` (régénéré), `caddy_data` (certificats).
 
 Ni Caddy ni gunicorn ne tiennent de journal d'accès : aucune adresse IP n'est conservée côté site.
 
@@ -61,7 +61,7 @@ Il **sauvegarde la base avant** de redémarrer, car une migration ne se défait 
 
 ## Sauvegardes
 
-- **Chaque nuit à 3 h**, une archive `sauvegarde-AAAAMMJJ-HHMMSS.tar.gz` est écrite dans le volume `donnees` (`/data/sauvegardes`), et celles de plus de 30 jours sont effacées. Chaque archive contient la base (copie cohérente par l'API de SQLite) et un manifeste avec son empreinte.
+- **Chaque nuit à 3 h**, une archive `sauvegarde-AAAAMMJJ-HHMMSS.tar.gz` est écrite dans le volume `donnees` (`/data/sauvegardes`), et celles de plus de 30 jours sont effacées. Chaque archive contient la base (copie cohérente par l'API de SQLite), les fichiers joints aux comptes rendus (`fichiers/`) et un manifeste avec leurs empreintes. Les fichiers (20 Mo au plus chacun) sont recopiés dans chaque archive : surveiller la place prise par `/data/sauvegardes` si beaucoup de fichiers sont déposés.
 - **À la demande** : `docker compose exec app python manage.py backup`, ou le bouton **Sauvegarde complète** de `/gestion/` (administrateur principal seulement, car l'archive contient les empreintes des mots de passe).
 - **Hors du serveur** : à organiser. Une sauvegarde qui reste sur le serveur disparaît avec lui. Le plus simple est une copie quotidienne, depuis un autre poste, du dossier des archives :
   ```bash

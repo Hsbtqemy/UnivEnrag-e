@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load dates_fr markdown %}
+{% block title %}Compte rendu · {{ event.title }} — {{ site.collective_name }}{% endblock %}
+{% block content %}
+<p class="back"><a href="{% url 'agenda:detail' event.pk %}">← {{ event.title }}</a></p>
+<h1>{% if report %}Compléter le compte rendu{% else %}Écrire le compte rendu{% endif %}</h1>
+<p class="lead">{{ event.title }} · {{ event.start|date_fr:"l j F Y"|capfirst }}, {{ event.start|time:"H:i" }}</p>
+
+{% if preview is not None %}
+<section class="callout" aria-labelledby="apercu">
+  <h2 id="apercu">Aperçu (pas encore enregistré)</h2>
+  <div class="prose">{{ preview|markdown }}</div>
+  {% if form.cleaned_data.attachment %}<p class="hint">L'aperçu ne garde pas le fichier choisi : choisissez-le de nouveau avant d'enregistrer.</p>{% endif %}
+</section>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="message message--error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {{ form.revision }}
+  {% include "includes/field.html" with field=form.body %}
+  {% include "includes/field.html" with field=form.link %}
+  {% if report.attachment %}<p class="hint">Fichier actuel : <a href="{% url 'reports:attachment' report.pk %}">{{ report.attachment_name|default:"fichier joint" }}</a>. En choisir un autre le remplace ; l'ancien reste dans l'historique.</p>{% endif %}
+  {% include "includes/field.html" with field=form.attachment %}
+  {% if form.remove_attachment %}{% include "includes/checkbox.html" with field=form.remove_attachment %}{% endif %}
+  {% include "includes/field.html" with field=form.author_name %}
+  {% include "includes/checkbox.html" with field=form.name_hidden %}
+  <p class="hint">Le compte rendu est lu par les membres. Il ne sort sur la page publique que si une personne habilitée le décide.</p>
+  <p class="actions">
+    <button type="submit" name="apercu" value="1" class="button button--secondary">Aperçu</button>
+    <button type="submit" class="button">Enregistrer</button>
+  </p>
+</form>
+
+{% if stale and report %}
+<section class="callout" aria-labelledby="version-actuelle">
+  <h2 id="version-actuelle">Le compte rendu tel qu'il est maintenant</h2>
+  <div class="prose">{{ report.body|markdown }}</div>
+  {% if report.link %}<p>Lien : {{ report.link }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

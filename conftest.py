@@ -20,6 +20,13 @@ def two_factor_required(settings):
     settings.ADMIN_2FA_REQUIRED = True
 
 
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    """Les fichiers envoyés pendant les tests vont dans un dossier jetable."""
+    settings.MEDIA_ROOT = tmp_path / "fichiers"
+    return settings.MEDIA_ROOT
+
+
 def login_verified(client, user):
     """Connecte un compte de gestion avec une session déjà vérifiée par TOTP."""
     device, _ = TOTPDevice.objects.get_or_create(user=user, name="Test", confirmed=True)

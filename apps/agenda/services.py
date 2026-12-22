@@ -528,6 +528,13 @@ def delete(event: Event, *, user) -> None:
         raise EventError("Seul un gestionnaire de l'agenda peut supprimer un événement.")
     event = Event.all_objects.select_for_update().select_related("room").get(pk=event.pk)
     idea = event.idea if event.idea_id else None
+    # Un compte rendu ne se supprime pas (CLAUDE.md MOD-1) : son événement non plus. Testé
+    # par le nom de la relation, sans importer les comptes rendus (sens des dépendances).
+    if hasattr(event, "report"):
+        raise EventError(
+            "Cet événement a un compte rendu : il ne peut plus être supprimé. "
+            "Passez-le plutôt en « Masqué » ou « Annulé »."
+        )
     audit.log(
         user,
         "agenda.event_deleted",
