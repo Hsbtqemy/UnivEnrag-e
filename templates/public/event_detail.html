@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load dates_fr %}
+{% load dates_fr reports %}
 {% block title %}{{ event.title }} — {{ site.collective_name }}{% endblock %}
 {% block content %}
 <article class="event-detail" {% if event.public_color %}style="--room-color: {{ event.public_color }}"{% endif %}>
@@ -14,5 +14,6 @@
   {% if event.description %}
   <div class="prose">{{ event.description|linebreaks }}</div>
   {% endif %}
+  {% public_event_report event %}
 </article>
 {% endblock %}

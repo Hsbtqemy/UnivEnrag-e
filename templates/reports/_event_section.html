@@ -1,0 +1,83 @@
+{% load dates_fr %}
+{% if report or reportable %}
+<section class="report" id="compte-rendu" aria-labelledby="compte-rendu-titre">
+  {% if not report %}
+  <div class="callout callout--strong">
+    <h2 id="compte-rendu-titre" class="report__title">Compte rendu</h2>
+    {% if can_write %}
+    <p>Personne ne l'a encore écrit. Vous y étiez&nbsp;? Quelques lignes suffisent&nbsp;: ce qui a été dit, décidé, ce qu'il reste à faire. Vous pouvez aussi donner le lien d'un pad ou joindre un fichier.</p>
+    <a class="button" href="{% url 'reports:edit' event.pk %}">Écrire le compte rendu</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <h2 id="compte-rendu-titre">Compte rendu</h2>
+  {% if report.is_hidden %}
+  <p class="callout callout--warning">Compte rendu masqué par la modération{% if report.hidden_reason %}&nbsp;: {{ report.hidden_reason }}{% endif %}.</p>
+  {% endif %}
+  {% if not report.is_hidden or can_moderate %}
+  <p class="meta">
+    {% for author in authors %}{% if forloop.first %}Écrit par <strong>{{ author.display_name }}</strong>{% elif forloop.last %} et <strong>{{ author.display_name }}</strong>{% else %}, <strong>{{ author.display_name }}</strong>{% endif %}{% endfor %}
+    · modifié le {{ report.updated_at|date_fr:"j F Y" }}
+    · {% if report.is_public %}<span class="badge badge--public">public</span>{% else %}<span class="badge">réservé aux membres</span>{% endif %}
+  </p>
+  {% if body_html %}<div class="prose">{{ body_html }}</div>{% endif %}
+  {% if report.link or report.attachment %}
+  <ul class="report__links">
+    {% if report.link %}<li><a href="{{ report.link }}" rel="nofollow noopener">Notes ailleurs ↗</a> <span class="meta">{{ report.link|truncatechars:60 }}</span></li>{% endif %}
+    {% if report.attachment %}<li><a href="{% url 'reports:attachment' report.pk %}"{% if not report.attachment_format.inline %} download{% endif %}>{{ report.attachment_name|default:"Fichier joint" }}</a> <span class="meta">({{ report.attachment_format.label }}{% if report.attachment.size %}, {{ report.attachment.size|filesizeformat }}{% endif %})</span></li>{% endif %}
+  </ul>
+  {% endif %}
+  {% endif %}
+  <div class="actions">
+    {% if can_write %}<a class="button button--secondary" href="{% url 'reports:edit' event.pk %}">Compléter le compte rendu</a>{% endif %}
+  </div>
+
+  {% if can_publish or can_moderate %}
+  <div class="manager-actions">
+    <h3>Gestion du compte rendu</h3>
+    {% if can_publish and not report.is_hidden %}
+    <form method="post" action="{% url 'reports:publish' report.pk %}" class="form form--compact">
+      {% csrf_token %}
+      {% if not event_is_public %}<p class="hint">L'événement n'est pas sur l'agenda public&nbsp;: publiez-le d'abord pour publier son compte rendu.</p>{% endif %}
+      {% include "includes/checkbox.html" with field=publish_form.is_public %}
+      {% if report.link or report.attachment %}{% include "includes/checkbox.html" with field=publish_form.attachment_public %}{% endif %}
+      <p class="hint">Une fois publié, le texte est lisible par tous et par les moteurs de recherche, avec le nom des auteurs qui ne l'ont pas masqué.</p>
+      <button class="button button--secondary">Enregistrer la publication</button>
+    </form>
+    {% endif %}
+    {% if can_moderate %}
+    <form method="post" action="{% url 'reports:hide' report.pk %}" class="form form--compact">
+      {% csrf_token %}
+      {% if report.is_hidden %}
+      <input type="hidden" name="hidden" value="0">
+      <button class="button button--secondary">Rétablir le compte rendu</button>
+      {% else %}
+      <input type="hidden" name="hidden" value="1">
+      <div class="field"><label for="motif-cr">Motif, affiché à la place du compte rendu</label><input id="motif-cr" name="reason" maxlength="300" required></div>
+      <button class="button button--secondary">Masquer le compte rendu</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <details class="report__history">
+    <summary>Historique du compte rendu ({{ versions|length }})</summary>
+    <ol class="history">
+      {% for version in versions %}
+      <li>
+        <p class="history__head"><strong>{{ version.get_action_display }}</strong> par {{ version.author_label }}, le {{ version.created_at|date_fr:"j F Y à H:i" }}{% if version.note %} · {{ version.note }}{% endif %}</p>
+        {% if version.action == "created" or version.action == "updated" or version.action == "restored" %}
+        <p class="meta">{{ version.body|length }} caractères{% if version.link %} · lien{% endif %}{% if version.attachment %} · <a href="{% url 'reports:version_attachment' report.pk version.pk %}">{{ version.attachment_name|default:"fichier" }}</a>{% endif %}</p>
+        {% if can_restore and not forloop.first and not report.is_hidden %}
+        <details><summary>Voir ce texte</summary><div class="prose report__old">{{ version.body|linebreaks }}</div></details>
+        <form method="post" action="{% url 'reports:restore' report.pk version.pk %}">{% csrf_token %}<button class="link-button">Revenir à cette version</button></form>
+        {% endif %}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+</section>
+{% endif %}

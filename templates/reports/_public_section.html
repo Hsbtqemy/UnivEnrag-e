@@ -1,0 +1,14 @@
+{% load dates_fr %}
+{% if report %}
+<section class="report" id="compte-rendu" aria-labelledby="compte-rendu-titre">
+  <h2 id="compte-rendu-titre">Compte rendu</h2>
+  <p class="meta">{% for author in authors %}{% if forloop.first %}Par {% elif forloop.last %} et {% else %}, {% endif %}{{ author.display_name }}{% endfor %}{% if authors %} · {% endif %}{{ report.updated_at|date_fr:"j F Y" }}</p>
+  {% if body_html %}<div class="prose">{{ body_html }}</div>{% endif %}
+  {% if report.attachment_public %}{% if report.link or report.attachment %}
+  <ul class="report__links">
+    {% if report.link %}<li><a href="{{ report.link }}" rel="nofollow noopener">Notes complètes ↗</a></li>{% endif %}
+    {% if report.attachment %}<li><a href="{% url 'reports:public_attachment' report.pk %}">{{ report.attachment_name|default:"Fichier joint" }}</a> <span class="meta">({{ report.attachment_format.label }})</span></li>{% endif %}
+  </ul>
+  {% endif %}{% endif %}
+</section>
+{% endif %}

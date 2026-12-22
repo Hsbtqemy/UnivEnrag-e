@@ -56,6 +56,7 @@ def _member_items(is_manager: bool) -> list[NavItem]:
             primary=True,
         ),
         NavItem("Salles", "agenda:rooms", "door"),
+        NavItem("Comptes rendus", "reports:list", "news", matches=("reports:",)),
         NavItem("Qui est là ?", "presences:board", "people", matches=("presences:",), primary=True),
         NavItem("Site public", "public:home", "globe"),
     ]

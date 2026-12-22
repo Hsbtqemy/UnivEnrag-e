@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load dates_fr %}
+{% load dates_fr reports %}
 {% block title %}{{ event.title }} — {{ site.collective_name }}{% endblock %}
 {% block content %}
 {% if event.status == "hidden" %}
@@ -26,6 +26,8 @@
   {% if event.description %}<div class="prose">{{ event.description|linebreaks }}</div>{% endif %}
   {% if event.idea and event.idea.status != "pending" and event.idea.status != "refused" %}<p class="meta">Issu de l'idée <a href="{% url 'ideas:detail' event.idea.pk %}">« {{ event.idea.title }} »</a>.</p>{% endif %}
 </article>
+
+{% event_report event %}
 
 <section class="actions-box" aria-labelledby="actions">
   <h2 id="actions" class="visually-hidden">Actions</h2>

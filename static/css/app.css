@@ -991,3 +991,22 @@ body.board--idle .board__controls { visibility: hidden; }
   .stat-bars li { grid-template-columns: minmax(0, 1fr) 3.5rem; gap: .15rem .6rem; }
   .stat-bars__label { grid-column: 1 / -1; }
 }
+
+/* Comptes rendus d'événements */
+.report { margin-top: 2rem; }
+.report__title { margin-top: 0; font-size: 1.15rem; }
+.report__links { padding-left: 1.1rem; }
+.report__links li { margin: .25rem 0; }
+.report__history { margin-top: 1.5rem; }
+.report__history summary { cursor: pointer; color: var(--muted); }
+.report__old { border-left: 3px solid var(--border); padding-left: .75rem; color: var(--muted); }
+.report-todo { padding-left: 1.1rem; margin-bottom: 0; }
+.report-filters .field:first-child { flex: 1 1 14rem; }
+.report-month { font-size: 1.1rem; margin-top: 1.75rem; }
+.report-list { list-style: none; padding: 0; margin: 0; }
+.report-list__item { padding: .6rem 0; border-bottom: 1px solid var(--border); }
+.report-list__item p { margin: .1rem 0; }
+.report-list__title { font-weight: 600; }
+@media print {
+  .report .actions, .report .manager-actions, .report__history { display: none; }
+}

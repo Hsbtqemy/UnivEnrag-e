@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.agenda",
     "apps.presences",
     "apps.polls",
+    "apps.reports",
     "apps.public",
 ]
 
@@ -124,6 +125,16 @@ STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles"
 # Sauvegardes quotidiennes (commande `backup`), conservées 30 jours.
 BACKUP_DIR = Path(os.environ.get("DJANGO_BACKUP_DIR", BASE_DIR / "sauvegardes"))
 BACKUP_KEEP_DAYS = 30
+
+# Fichiers envoyés par les membres (comptes rendus). Jamais servis par Caddy : ils passent
+# par une vue qui contrôle l'accès (CLAUDE.md ESP-2). Copiés dans chaque sauvegarde.
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "fichiers"))
+MEDIA_URL = "/fichiers/"  # jamais servi tel quel ; requis par Django pour FileField
+UPLOAD_MAX_BYTES = 20 * 1024 * 1024  # 20 Mo par fichier (CDC §5) ; Caddy et Nginx : 25 Mo
+UPLOAD_RATE_LIMIT = (30, 3600)  # envois de fichiers : 30 par heure et par adresse IP
+REPORT_RATE_LIMIT = (200, 600)  # comptes rendus enregistrés, comme idées et événements
+# « À écrire » : événements passés depuis moins de N jours, sans compte rendu.
+REPORT_TODO_DAYS = 30
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

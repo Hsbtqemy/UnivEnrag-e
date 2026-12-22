@@ -15,6 +15,7 @@ urlpatterns = [
     path("", include("apps.agenda.urls")),
     path("", include("apps.presences.urls")),
     path("", include("apps.polls.urls")),
+    path("", include("apps.reports.urls")),
     path("", include("apps.public.urls")),
     # Avant l'admin : sa page de connexion, avec une limite d'échecs.
     path("gestion/admin/login/", admin_login, name="admin_login"),

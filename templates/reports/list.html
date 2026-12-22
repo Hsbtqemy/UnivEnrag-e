@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load dates_fr %}
+{% block title %}Comptes rendus — {{ site.collective_name }}{% endblock %}
+{% block content %}
+<h1>Comptes rendus</h1>
+
+{% if to_write %}
+<section class="callout" aria-labelledby="a-ecrire">
+  <h2 id="a-ecrire" class="report__title">À écrire</h2>
+  <p class="meta">Événements passés depuis moins de {{ todo_days }} jours, sans compte rendu. Vous y étiez&nbsp;?</p>
+  <ul class="report-todo">
+    {% for event in to_write %}
+    <li><a href="{% url 'reports:edit' event.pk %}">{{ event.title }}</a> · {{ event.start|date_fr:"l j F"|lower }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<form method="get" class="filters report-filters" role="search">
+  <div class="field">
+    <label for="q">Chercher</label>
+    <input type="search" id="q" name="q" value="{{ query }}" placeholder="Un mot du titre ou du texte">
+  </div>
+  {% if spaces %}
+  <div class="field">
+    <label for="espace">Espace</label>
+    <select id="espace" name="espace">
+      <option value="">Tous les espaces</option>
+      {% for s in spaces %}<option value="{{ s.slug }}"{% if s == space %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button class="button button--secondary">Filtrer</button>
+  {% if query or space %}<a href="{% url 'reports:list' %}">Tout afficher</a>{% endif %}
+</form>
+
+{% regroup page.object_list by event.start|date_fr:"F Y" as months %}
+{% for month in months %}
+<h2 class="report-month">{{ month.grouper|capfirst }}</h2>
+<ul class="report-list">
+  {% for report in month.list %}
+  <li class="report-list__item">
+    <p class="meta">{{ report.event.start|date_fr:"l j F"|capfirst }}{% if report.event.space %} · <span class="space-dot" style="--space-color: {{ report.event.space.color }}"></span>{{ report.event.space.name }}{% endif %}</p>
+    <p class="report-list__title"><a href="{% url 'agenda:detail' report.event.pk %}#compte-rendu">{{ report.event.title }}</a>{% if report.is_public %} <span class="badge badge--public">public</span>{% endif %}</p>
+    <p class="meta">{% if report.body %}{{ report.excerpt }}{% else %}{% if report.attachment %}Fichier joint{% endif %}{% if report.attachment and report.link %} · {% endif %}{% if report.link %}Lien vers des notes{% endif %}{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% empty %}
+<p class="empty">{% if query or space %}Aucun compte rendu ne correspond.{% else %}Aucun compte rendu pour l'instant. Ils s'écrivent depuis la fiche d'un événement passé.{% endif %}</p>
+{% endfor %}
+
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if space %}&amp;espace={{ space.slug }}{% endif %}">← Plus récents</a>{% endif %}
+  <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if space %}&amp;espace={{ space.slug }}{% endif %}">Plus anciens →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

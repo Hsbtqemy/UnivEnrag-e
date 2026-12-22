@@ -6,6 +6,12 @@
 <h1>Supprimer « {{ event.title }} »&nbsp;?</h1>
 <p class="lead">{{ event.start|date_fr:"l j F Y"|capfirst }}, {{ event.start|time:"H:i" }} – {{ event.end|time:"H:i" }} · {{ event.place_label }} · {{ event.get_status_display }}</p>
 
+{% if event.report %}
+<div class="callout callout--warning">
+  <p><strong>Cet événement a un compte rendu : il ne peut plus être supprimé.</strong> Un compte rendu ne s'efface pas ; choisissez plutôt le statut « Masqué » (l'événement et son compte rendu disparaissent de partout et peuvent être rétablis) ou « Annulé ».</p>
+</div>
+<p class="actions"><a class="button button--secondary" href="{% url 'agenda:detail' event.pk %}">Retour à l'événement</a></p>
+{% else %}
 <div class="callout callout--warning">
   <p><strong>La suppression est définitive</strong>, à réserver aux erreurs et aux doublons. L'événement et son historique ({{ change_count }} entrée{{ change_count|pluralize }}) disparaissent ; le journal d'activité garde seulement le titre, la date et le statut, avec votre compte.</p>
   {% if event.status == "confirmed" or event.is_public %}
@@ -20,4 +26,5 @@
   <button type="submit" class="button button--danger">Supprimer définitivement</button>
   <a class="button button--secondary" href="{% url 'agenda:detail' event.pk %}">Garder l'événement</a>
 </form>
+{% endif %}
 {% endblock %}

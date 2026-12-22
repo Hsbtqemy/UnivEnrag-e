@@ -37,7 +37,7 @@
     <li class="event-card event-card--{{ event.status }}">
       <p class="event-card__time">{{ event.start|date_fr:"l j F"|capfirst }} · {{ event.start|time:"H:i" }} – {{ event.end|time:"H:i" }} · <span class="badge badge--{{ event.status }}">{{ event.get_status_display|lower }}</span></p>
       <h3 class="event-card__title"><a href="{% url 'agenda:detail' event.pk %}">{{ event.title }}</a></h3>
-      <p class="event-card__meta">{{ event.place_label }}</p>
+      <p class="event-card__meta">{{ event.place_label }}{% if event.report and not event.report.is_hidden %} · <a href="{% url 'agenda:detail' event.pk %}#compte-rendu">compte rendu</a>{% endif %}</p>
     </li>
     {% endfor %}
   </ul>

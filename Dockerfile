@@ -66,6 +66,7 @@ RUN supercronic -test /app/deploy/crontab
 ENV DJANGO_ENV=prod \
     DJANGO_DB_PATH=/data/db.sqlite3 \
     DJANGO_BACKUP_DIR=/data/sauvegardes \
+    DJANGO_MEDIA_ROOT=/data/fichiers \
     DJANGO_STATIC_ROOT=/srv/static
 
 USER collectif
