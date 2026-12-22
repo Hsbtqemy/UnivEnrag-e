@@ -52,6 +52,18 @@
 <p class="hint wide-only">{% if can_edit_agenda %}Cliquez sur un créneau pour créer un événement, sur un événement pour l'ouvrir.{% else %}Cliquez sur un événement pour l'ouvrir. Pour en proposer un, déposez une idée : les gestionnaires de l'agenda le placeront.{% endif %}</p>
 <p id="annonce" class="live" role="status" aria-live="polite"></p>
 <div id="calendrier" class="calendar"></div>
+{% if can_edit_agenda %}
+{% comment %}Sur écran tactile, toucher un créneau vide n'ouvre pas aussitôt le formulaire : ce toucher
+   sert aussi à arrêter un défilement. Il affiche ce bandeau, et « Créer » ouvre le formulaire
+   (agenda-members.js). À la souris, un clic sur un créneau ouvre le formulaire directement.{% endcomment %}
+<div id="creer-ici" class="slot-confirm" hidden>
+  <p id="creer-ici-texte" class="slot-confirm__text"></p>
+  <span class="slot-confirm__actions">
+  <a id="creer-ici-lien" class="button button--small" href="{% url 'agenda:new' %}" aria-describedby="creer-ici-texte">Créer</a>
+  <button id="creer-ici-annuler" type="button" class="button button--secondary button--small">Annuler</button>
+  </span>
+</div>
+{% endif %}
 <nav class="agenda-links" aria-label="Abonnement, export et autres vues"><p class="button-bar"><a class="button button--secondary button--small" href="{% url 'agenda:subscriptions' %}">S'abonner</a><a class="button button--secondary button--small" href="{% url 'agenda:export' %}">Exporter ou imprimer</a><a class="button button--secondary button--small" href="{% url 'agenda:programming' %}">Programmation par salle</a><a class="button button--secondary button--small" href="{% url 'agenda:public_board' %}" title="L'agenda public en grand, pour un écran d'affichage, sans connexion">Grand écran</a></p></nav>
 </div>
 {{ calendar_config|json_script:"calendar-config" }}
