@@ -239,6 +239,12 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .button-bar .button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
 .button-bar .button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .button-bar .button:hover { background: var(--accent-soft); filter: none; }
+/* Sur téléphone, une barre qui passe à la ligne aurait des coins mal raccordés : chaque
+   bouton redevient indépendant. */
+@media (max-width: 40rem) {
+  .button-bar { gap: .4rem; }
+  .button-bar .button, .button-bar .button:first-child, .button-bar .button:last-child { border-radius: var(--radius); margin-left: 0; }
+}
 .button--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .link-button { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 
@@ -471,6 +477,44 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .calendar-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
 .calendar-bar label { font-weight: 600; }
 .calendar-bar select { font: inherit; padding: .3rem .5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.calendar-bar__field { display: inline-flex; align-items: center; gap: .5rem; }
+/* Filtres et légende de l'agenda : sur téléphone, un bouton qui déplie un panneau
+   par-dessus l'agenda ; sur ordinateur, tout est visible (agenda-members.js ouvre le
+   <details>, le bouton est caché). Les liens secondaires (s'abonner, exporter…) sont sous
+   l'agenda sur téléphone, au-dessus sur ordinateur. */
+.agenda-layout, .public-week { display: flex; flex-direction: column; }
+.agenda-links { margin-top: .75rem; }
+.agenda-links .button-bar { margin: 0; }
+.page-head--compact { align-items: center; margin-bottom: .75rem; }
+.page-head--compact h1 { margin: 0; }
+.calendar-tools { position: relative; display: flex; gap: .5rem; margin-bottom: 0; }
+.fold > summary { display: flex; justify-content: center; align-items: center; gap: .4rem; list-style: none; white-space: nowrap; padding-inline: .5rem; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.15em) rotate(45deg); }
+.fold[open] > summary { background: var(--accent-soft); }
+.fold[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
+.fold__count[hidden] { display: none; }
+.fold__count { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 1em; background: var(--accent); color: var(--accent-text); font-size: .8em; text-align: center; }
+.fold__panel {
+  position: absolute; left: 0; right: 0; top: calc(100% + .35rem); z-index: 20;
+  padding: .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / .2);
+}
+.calendar-bar.fold__panel { flex-direction: column; align-items: stretch; margin: 0; }
+.calendar-bar.fold__panel .calendar-bar__field { justify-content: space-between; }
+.calendar-bar.fold__panel select { flex: 1; max-width: 70%; }
+@media (max-width: 59.99rem) { .wide-only { display: none; } }
+@media (min-width: 60rem) {
+  .calendar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
+  .fold > summary { display: none; }
+  .fold__panel, .calendar-bar.fold__panel {
+    position: static; padding: 0; background: none; border: 0; box-shadow: none;
+  }
+  .calendar-bar.fold__panel { flex-direction: row; align-items: center; }
+  .calendar-bar.fold__panel select { max-width: none; }
+  .agenda-layout > .calendar-tools { order: -2; }
+  .agenda-links { order: -1; margin: 0 0 .75rem; }
+}
 .swatch--cancelled { background: linear-gradient(to bottom right, transparent 45%, var(--muted) 45% 55%, transparent 55%); }
 
 .ec-event.ev-cancelled { opacity: .55; text-decoration: line-through; }
