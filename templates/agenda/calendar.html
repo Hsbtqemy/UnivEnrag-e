@@ -4,9 +4,9 @@
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/event-calendar-5.3.0/event-calendar.min.css' %}">{% endblock %}
 {% block main_class %}page page--wide{% endblock %}
 {% block content %}
-{% comment %}Sur téléphone (sous 60rem), filtres, légende et liens secondaires sont repliés pour que
-   l'agenda paraisse dès le premier écran ; sur ordinateur, agenda-members.js les ouvre et
-   le CSS cache les boutons qui les replient.{% endcomment %}
+{% comment %}Sur téléphone (sous 60rem), filtres et légende sont repliés et les liens secondaires
+   passent sous l'agenda, pour que l'agenda paraisse dès le premier écran ; sur ordinateur,
+   agenda-members.js ouvre les filtres et les liens reviennent au-dessus (app.css, .agenda-layout).{% endcomment %}
 <div class="page-head page-head--compact">
   <h1>Agenda</h1>
   {% if can_edit_agenda %}<a class="button" href="{% url 'agenda:new' %}">+ Nouvel événement</a>{% else %}<a class="button" href="{% url 'ideas:new' %}" aria-label="Proposer un événement">+ Proposer<span class="wide-only"> un événement</span></a>{% endif %}
@@ -16,6 +16,7 @@
 <p class="notice"><a href="{% url 'actors:name' %}?next={{ request.get_full_path|urlencode }}">Indiquez votre nom</a> pour déplacer des événements en les faisant glisser.</p>
 {% endif %}
 
+<div class="agenda-layout">
 <div class="calendar-tools">
   <details class="fold" id="replier-filtres">
     <summary class="button button--secondary button--small">Filtres et légende<span id="filtres-actifs" class="fold__count" hidden></span></summary>
@@ -47,14 +48,12 @@
       </ul>
     </div>
   </details>
-  <details class="fold fold--end" id="replier-options">
-    <summary class="button button--secondary button--small">Plus d'options</summary>
-    <p class="fold__panel button-bar"><a class="button button--secondary button--small" href="{% url 'agenda:subscriptions' %}">S'abonner</a><a class="button button--secondary button--small" href="{% url 'agenda:export' %}">Exporter ou imprimer</a><a class="button button--secondary button--small" href="{% url 'agenda:programming' %}">Programmation par salle</a><a class="button button--secondary button--small" href="{% url 'agenda:public_board' %}" title="L'agenda public en grand, pour un écran d'affichage, sans connexion">Grand écran</a></p>
-  </details>
 </div>
 <p class="hint wide-only">{% if can_edit_agenda %}Cliquez sur un créneau pour créer un événement, sur un événement pour l'ouvrir.{% else %}Cliquez sur un événement pour l'ouvrir. Pour en proposer un, déposez une idée : les gestionnaires de l'agenda le placeront.{% endif %}</p>
 <p id="annonce" class="live" role="status" aria-live="polite"></p>
 <div id="calendrier" class="calendar"></div>
+<nav class="agenda-links" aria-label="Abonnement, export et autres vues"><p class="button-bar"><a class="button button--secondary button--small" href="{% url 'agenda:subscriptions' %}">S'abonner</a><a class="button button--secondary button--small" href="{% url 'agenda:export' %}">Exporter ou imprimer</a><a class="button button--secondary button--small" href="{% url 'agenda:programming' %}">Programmation par salle</a><a class="button button--secondary button--small" href="{% url 'agenda:public_board' %}" title="L'agenda public en grand, pour un écran d'affichage, sans connexion">Grand écran</a></p></nav>
+</div>
 {{ calendar_config|json_script:"calendar-config" }}
 {% endblock %}
 {% block scripts %}
