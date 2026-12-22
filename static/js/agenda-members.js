@@ -1,5 +1,6 @@
 /*
- * Agenda des membres : clic sur un créneau → formulaire de création pré-rempli ;
+ * Agenda des membres : clic sur un créneau → formulaire de création pré-rempli (au doigt,
+ * un toucher affiche d'abord un bandeau « Créer », voir askNew) ;
  * glisser-déposer → déplacement immédiat, sous le nom retenu par le navigateur.
  * Le serveur reste seul juge (verrou, conflit de salle, version périmée).
  */
@@ -16,11 +17,55 @@
     announcer.classList.toggle("live--error", Boolean(isError));
   }
 
-  function openNew(start, end) {
+  function newUrl(start, end) {
     const params = new URLSearchParams({ debut: wallClock(start) });
     if (end) params.set("fin", wallClock(end));
     if (filter.value && filter.value !== "aucune") params.set("salle", filter.value);
-    window.location.href = `${config.newUrl}?${params}`;
+    return `${config.newUrl}?${params}`;
+  }
+
+  function openNew(start, end) {
+    window.location.href = newUrl(start, end);
+  }
+
+  // Au doigt, toucher un créneau vide sert aussi à arrêter un défilement lancé : ouvrir le
+  // formulaire aussitôt créait des événements sans le vouloir. Le toucher affiche donc un
+  // bandeau « Nouvel événement le … — Créer / Annuler » ; seul « Créer » ouvre le formulaire.
+  const confirmBar = document.getElementById("creer-ici");
+  const confirmText = document.getElementById("creer-ici-texte");
+  const confirmLink = document.getElementById("creer-ici-lien");
+  const weekdayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long" });
+  const monthFormat = new Intl.DateTimeFormat("fr-FR", { month: "long" });
+
+  function slotLabel(date, allDay) {
+    const weekday = weekdayFormat.format(date);
+    const month = monthFormat.format(date);
+    const day = date.getDate() === 1 ? "1er" : String(date.getDate());
+    let label = `le ${weekday} ${day} ${month}`;
+    if (!allDay) {
+      const minutes = date.getMinutes();
+      // Espaces insécables : « 10 h 30 » ne se coupe pas en fin de ligne.
+      label += ` à ${date.getHours()}\u00a0h${minutes ? `\u00a0${String(minutes).padStart(2, "0")}` : ""}`;
+    }
+    return label;
+  }
+
+  function askNew(date, allDay) {
+    confirmText.textContent = `Nouvel événement ${slotLabel(date, allDay)} ?`;
+    confirmLink.href = newUrl(date, null);
+    confirmBar.hidden = false;
+    confirmLink.focus({ preventScroll: true });
+  }
+
+  function closeAsk() {
+    if (confirmBar) confirmBar.hidden = true;
+  }
+
+  if (confirmBar) {
+    document.getElementById("creer-ici-annuler").addEventListener("click", closeAsk);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeAsk();
+    });
   }
 
   async function move(info) {
@@ -84,8 +129,12 @@
       window.location.href = info.event.extendedProps.url;
     },
     dateClick(info) {
-      if (config.canCreate) openNew(info.date, null);
+      if (!config.canCreate) return;
+      if (info.jsEvent.pointerType === "mouse") openNew(info.date, null);
+      else askNew(info.date, info.allDay);
     },
+    // Changer de semaine ou de vue retire le bandeau : il ne désignerait plus rien à l'écran.
+    datesSet: closeAsk,
     select(info) {
       openNew(info.start, info.end);
     },
