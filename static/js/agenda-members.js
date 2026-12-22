@@ -101,4 +101,39 @@
   const refilter = () => ec.setOption("eventFilter", (info) => options.eventFilter(info));
   filter.addEventListener("change", refilter);
   if (spaceFilter) spaceFilter.addEventListener("change", refilter);
+
+  // Filtres et options repliés sur téléphone, ouverts sur ordinateur (voir app.css, .fold).
+  const folds = Array.from(document.querySelectorAll(".calendar-tools .fold"));
+  const wide = window.matchMedia("(min-width: 60rem)");
+  const applyWidth = () => folds.forEach((fold) => { fold.open = wide.matches; });
+  applyWidth();
+  wide.addEventListener("change", applyWidth);
+  // Sur téléphone, un seul panneau ouvert à la fois ; Échap ou un toucher ailleurs le referme.
+  folds.forEach((fold) => fold.addEventListener("toggle", () => {
+    if (wide.matches || !fold.open) return;
+    folds.forEach((other) => { if (other !== fold) other.open = false; });
+  }));
+  const closeFolds = () => { if (!wide.matches) folds.forEach((fold) => { fold.open = false; }); };
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !folds.some((fold) => fold.open) || wide.matches) return;
+    const open = folds.find((fold) => fold.open);
+    closeFolds();
+    open.querySelector("summary").focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (!folds.some((fold) => fold.contains(event.target))) closeFolds();
+  });
+  // Nombre de filtres actifs sur le bouton, pour qu'un filtre replié ne passe pas inaperçu.
+  const activeCount = document.getElementById("filtres-actifs");
+  const showActive = () => {
+    const count = [filter, spaceFilter].filter((select) => select && select.value).length;
+    activeCount.hidden = count === 0;
+    const spoken = document.createElement("span");
+    spoken.className = "visually-hidden";
+    spoken.textContent = count > 1 ? " filtres actifs" : " filtre actif";
+    activeCount.replaceChildren(String(count), spoken);
+  };
+  showActive();
+  filter.addEventListener("change", showActive);
+  if (spaceFilter) spaceFilter.addEventListener("change", showActive);
 })();
