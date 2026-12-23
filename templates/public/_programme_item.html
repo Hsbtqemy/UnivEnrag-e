@@ -1,0 +1,8 @@
+{% load dates_fr typo %}<li class="programme__item">
+  <p class="programme__when">{{ event.start|date_fr:"D"|capfirst }}. {{ event.start|date_fr:"j F" }}<small>{{ event.start|time:"H:i" }} – {{ event.end|time:"H:i" }}</small></p>
+  <div>
+    <h3><a href="{% url 'agenda:public_detail' event.pk %}">{{ event.title|insecables }}</a></h3>
+    {% if event.place_label %}<p class="programme__where">{% if event.public_color %}<span class="programme__dot" style="--dot: {{ event.public_color }}" aria-hidden="true"></span>{% endif %}{{ event.place_label }}</p>{% endif %}
+    {% if past and event.has_public_report %}<a class="programme__report" href="{% url 'agenda:public_detail' event.pk %}#compte-rendu">Lire le compte rendu</a>{% endif %}
+  </div>
+</li>

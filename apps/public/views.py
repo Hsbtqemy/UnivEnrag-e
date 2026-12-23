@@ -19,23 +19,46 @@ from apps.core.markdown import render as render_markdown
 from apps.core.models import SiteSettings
 from apps.ideas.models import Idea
 from apps.presences import services as presences_services
+from apps.reports.models import EventReport
 
 from . import services, stats
 from .forms import ContactForm, NewsForm, PresentationForm
 from .models import NewsPost
 
 NEWS_PER_PAGE = 12
+# Accueil public : l'affiche, puis trois rendez-vous ; sinon, les trois derniers passés.
+HOME_UPCOMING = 3
+HOME_PAST = 3
 
 
 @require_safe
 @public_view
 def home(request):
+    """Le visiteur voit d'abord ce qui se passe : le prochain rendez-vous en affiche, puis les
+    suivants. Quand rien n'est annoncé, les derniers rendez-vous passés montrent que le
+    collectif est actif (décision du porteur du projet, 23/12/2026)."""
     now = timezone.now()
+    upcoming = ical.public_events().filter(end__gte=now)
+    shown = list(upcoming[: HOME_UPCOMING + 1])
+    past = []
+    if not shown:
+        past = list(ical.public_events().filter(end__lt=now).order_by("-start")[:HOME_PAST])
+        # Lien vers le compte rendu seulement s'il est publié (CLAUDE.md PUB-1).
+        reported = set(
+            EventReport.objects.public()
+            .filter(event__in=[event.pk for event in past])
+            .values_list("event_id", flat=True)
+        )
+        for event in past:
+            event.has_public_report = event.pk in reported
     return render(
         request,
         "public/home.html",
         {
-            "events": ical.public_events().filter(end__gte=now)[:4],
+            "next_event": shown[0] if shown else None,
+            "following": shown[1:],
+            "upcoming_count": upcoming.count() if shown else 0,
+            "past_events": past,
             "news": NewsPost.objects.public()[:1],
             "permanences": presences_services.public_permanences(),
             "ideas": Idea.objects.public()
