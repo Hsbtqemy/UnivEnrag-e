@@ -12,7 +12,7 @@ affiche (toute l'affiche mène à sa fiche), puis les suivants comme un programm
 {% if next_event %}
 <article class="affiche{% if next_event.title|length > 60 %} affiche--long{% endif %}" aria-labelledby="prochain">
   <h2 id="prochain"><a href="{% url 'agenda:public_detail' next_event.pk %}">{{ next_event.title|insecables }}</a></h2>
-  <p class="affiche__facts"><span>{{ next_event.start|date_fr:"l j F" }} · <span class="nowrap">{{ next_event.start|time:"H:i" }} – {{ next_event.end|time:"H:i" }}</span></span>{% if next_event.place_label %}<span class="affiche__sep"> · </span><span>{{ next_event.place_label|insecables }}</span>{% endif %}</p>
+  <p class="affiche__facts"><span>{{ next_event.start|date_fr:"l j F" }}</span><span class="affiche__sep"> · </span><span class="nowrap">{{ next_event.start|time:"H:i" }} – {{ next_event.end|time:"H:i" }}</span>{% if next_event.place_label %}<span class="affiche__sep"> · </span><span>{{ next_event.place_label|insecables }}</span>{% endif %}</p>
   {% if next_event.description %}<p class="affiche__text">{{ next_event.description|truncatewords:45 }}</p>{% endif %}
 </article>
 
