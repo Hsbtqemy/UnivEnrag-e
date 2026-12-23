@@ -12,7 +12,7 @@ affiche (toute l'affiche mène à sa fiche), puis les suivants comme un programm
 {% if next_event %}
 <article class="affiche{% if next_event.title|length > 60 %} affiche--long{% endif %}" aria-labelledby="prochain">
   <h2 id="prochain"><a href="{% url 'agenda:public_detail' next_event.pk %}">{{ next_event.title|insecables }}</a></h2>
-  <p class="affiche__facts"><span>{{ next_event.start|date_fr:"l j F" }} · <span class="nowrap">{{ next_event.start|time:"H:i" }} – {{ next_event.end|time:"H:i" }}</span></span>{% if next_event.place_label %}<span class="affiche__sep"> · </span><span>{{ next_event.place_label }}</span>{% endif %}</p>
+  <p class="affiche__facts"><span>{{ next_event.start|date_fr:"l j F" }} · <span class="nowrap">{{ next_event.start|time:"H:i" }} – {{ next_event.end|time:"H:i" }}</span></span>{% if next_event.place_label %}<span class="affiche__sep"> · </span><span>{{ next_event.place_label|insecables }}</span>{% endif %}</p>
   {% if next_event.description %}<p class="affiche__text">{{ next_event.description|truncatewords:45 }}</p>{% endif %}
 </article>
 
@@ -45,12 +45,17 @@ affiche (toute l'affiche mène à sa fiche), puis les suivants comme un programm
 {% endif %}
 
 {% if permanences %}
-<section class="permanences" aria-labelledby="permanences">
+<section class="programme" aria-labelledby="permanences">
   <h2 id="permanences">Où nous trouver</h2>
-  <p class="hint">Quelqu'un du collectif sera là, passez nous voir.</p>
-  <ul>
+  <p class="programme__hint">Quelqu'un du collectif sera là, passez nous voir.</p>
+  <ul class="programme__list">
     {% for day in permanences %}
-    <li><strong>{{ day.day|date_fr:"l j F"|capfirst }}</strong> : {% for label, texts in day.slots %}{{ label|lower }}{% if texts %} ({{ texts|join:" ; " }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+    <li class="programme__item">
+      <p class="programme__when">{{ day.day|date_fr:"D"|capfirst }}. {{ day.day|date_fr:"j F" }}</p>
+      <ul class="programme__slots">
+        {% for label, texts in day.slots %}<li>{{ label }}{% if texts %} · {{ texts|join:" ; " }}{% endif %}</li>{% endfor %}
+      </ul>
+    </li>
     {% endfor %}
   </ul>
 </section>

@@ -32,16 +32,16 @@ def home(client):
 
 def test_next_public_event_is_the_poster_then_the_programme(client, site):
     for days in (2, 4, 6, 8, 10):
-        make_event(f"Rendez-vous {days}", days)
+        make_event(f"Rendez-vous numéro{days}", days)
     make_event("Pas public", 1, public=False)
     make_event("Provisoire", 1, status=Event.Status.PROVISIONAL)
     make_event("Annulé", 1, status=Event.Status.CANCELLED)
     html = home(client)
     poster, programme = html.split('class="programme"', 1)
-    assert "Rendez-vous 2" in poster and 'class="affiche' in poster
-    for title in ("Rendez-vous 4", "Rendez-vous 6", "Rendez-vous 8"):
+    assert "Rendez-vous numéro2" in poster and 'class="affiche' in poster
+    for title in ("Rendez-vous numéro4", "Rendez-vous numéro6", "Rendez-vous numéro8"):
         assert title in programme
-    assert "Rendez-vous 10" not in html  # trois suivants seulement
+    assert "Rendez-vous numéro10" not in html  # trois suivants seulement
     assert "5 rendez-vous à venir" in html
     for title in ("Pas public", "Provisoire", "Annulé"):
         assert title not in html
@@ -74,3 +74,4 @@ def test_long_titles_get_a_smaller_poster(client, site):
 def test_french_spaces_become_non_breaking():
     assert insecables("Séminaire : « écrire » !") == "Séminaire\u202f: «\u202fécrire\u202f»\u202f!"
     assert insecables("<b> :") == "<b>\u202f:"  # l'échappement reste au gabarit
+    assert insecables("Salle du collectif (Bât. A)") == "Salle du collectif (Bât.\u00a0A)"
