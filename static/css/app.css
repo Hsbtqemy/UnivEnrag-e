@@ -724,25 +724,66 @@ a.badge { text-decoration: none; }
 
 /* Page publique */
 .presentation { font-size: 1.05rem; max-width: 46rem; }
-.public-home { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem; margin: 1.5rem 0; }
-/* Accueil public : un titre de section et son lien « Tout l'agenda → » sur la même ligne. */
-.home-section { margin: 1.75rem 0; }
-.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
-.section-head h2 { margin-bottom: .6rem; }
-.section-head a { font-size: .95rem; white-space: nowrap; }
-.event-list--grid { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
-.news-card { padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.news-card h3 { margin: .1rem 0 .3rem; font-size: 1.1rem; }
-.news-card h3 a { text-decoration: none; }
-.news-card h3 a:hover, .news-card h3 a:focus-visible { text-decoration: underline; }
-.news-card .meta, .news-card p:last-child { margin: 0; }
-.callout--actions .actions { margin-bottom: 0; }
+/* Accueil public : le prochain rendez-vous en affiche, puis un programme (23/12/2026). */
+.page--home { max-width: 62rem; }
+:root { --affiche-ink: #b3261e; }
+:root[data-theme="dark"] { --affiche-ink: #ff8a80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="enrage"]) { --affiche-ink: #ff8a80; } }
+:root[data-theme="enrage"] { --affiche-ink: var(--accent); }
+/* Toute l'affiche mène à la fiche : le lien du titre s'étend sur le cadre. */
+.affiche { position: relative; margin: 0; padding: 1.75rem 1.9rem 1.9rem; background: var(--surface); border: 3px solid var(--text); }
+.affiche h2 { margin: 0 0 1rem; font-size: clamp(2rem, 1.4rem + 3vw, 3.4rem); line-height: .98; font-weight: 900; text-transform: uppercase; letter-spacing: -.02em; color: var(--affiche-ink); text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.affiche--long h2 { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.3rem); line-height: 1.05; }
+.affiche h2 a { color: inherit; text-decoration: none; }
+.affiche h2 a::after { content: ""; position: absolute; inset: 0; }
+.affiche:has(h2 a:hover) { box-shadow: 0 10px 28px -16px rgb(0 0 0 / .5); }
+.affiche:has(h2 a:hover) h2 a { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.affiche:has(h2 a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 4px; }
+.affiche h2 a:focus-visible { outline: none; }
+.affiche__facts { margin: 0 0 1rem; padding: .55rem 0; border-top: 4px solid var(--affiche-ink); border-bottom: 4px solid var(--affiche-ink); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.affiche__text { margin: 0; max-width: 62ch; }
+.affiche__facts .nowrap { white-space: nowrap; }
+.affiche__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.1rem 0 0; }
+.affiche__actions .button { margin: 0; }
+/* Sur téléphone, le lieu passe à la ligne au lieu d'être coupé n'importe où. */
+@media (max-width: 40rem) {
+  .affiche { padding: 1.3rem 1.25rem 1.4rem; }
+  .affiche__facts > span { display: block; }
+  .affiche__facts .affiche__sep { display: none; }
+}
+.programme { margin: 2.5rem 0 0; }
+.programme h2, .home-columns h2 { font-size: 1.2rem; margin: 0 0 .25rem; padding-bottom: .5rem; border-bottom: 2px solid var(--text); }
+.programme__list { list-style: none; margin: 0; padding: 0; }
+.programme__item { display: grid; grid-template-columns: 10rem 1fr; gap: .15rem 1rem; margin: 0; padding: .85rem 0; border-bottom: 1px solid var(--border); }
+.programme__when { margin: 0; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.programme__when small { display: block; font-size: .95rem; font-weight: 600; color: var(--muted); }
+.programme__item h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.programme__item h3 a { color: var(--text); text-decoration: none; }
+.programme__item h3 a:hover, .programme__item h3 a:focus-visible { text-decoration: underline; }
+.programme__where { display: flex; align-items: center; gap: .45rem; margin: .1rem 0 0; color: var(--muted); }
+.programme__dot { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--dot); }
+.programme__report { display: inline-block; margin-top: .2rem; font-weight: 600; }
+.programme__more { margin: .9rem 0 0; font-weight: 600; }
+.affiche + .programme__more { margin-top: 1.25rem; }
+.programme__hint { margin: .5rem 0 0; color: var(--muted); }
+.programme__slots { list-style: none; margin: 0; padding: 0; }
+.programme__slots li { margin: 0; }
+/* Sur téléphone, la date passe au-dessus du titre, avec l'heure sur la même ligne. */
+@media (max-width: 30rem) {
+  .programme__item { grid-template-columns: 1fr; }
+  .programme__when small { display: inline; margin-left: .4rem; }
+}
+.home-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem; margin: 2.5rem 0 0; }
+.home-columns h2 { margin-bottom: .75rem; }
+.home-columns h3 { margin: 0 0 .2rem; font-size: 1.1rem; }
+.home-columns h3 a { color: var(--text); text-decoration: none; }
+.home-columns h3 a:hover, .home-columns h3 a:focus-visible { text-decoration: underline; }
+.home-columns .meta { margin: 0 0 .2rem; }
+.home-columns .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; }
+.home-columns .actions .button { margin: 0; }
 .news-list { list-style: none; padding: 0; display: grid; gap: 1.25rem; }
 .news-list h2, .news-list h3 { margin: .1rem 0 .3rem; font-size: 1.15rem; }
 .news-list .meta { margin: 0; }
-.permanence-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
-.permanence-list > li { padding: .65rem 1rem; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); }
-.permanence-list ul { list-style: none; margin: .25rem 0 0; padding: 0; color: var(--muted); }
 
 /* Bouton clair / sombre / enragé, une icône au bout de l'en-tête */
 /* Lien d'en-tête sur téléphone (« Espace membres ») ; sur ordinateur, il est dans les onglets. */

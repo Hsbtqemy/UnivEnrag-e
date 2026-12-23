@@ -1,45 +1,59 @@
 {% extends "base.html" %}
 {% load dates_fr %}
-{% load markdown %}
+{% load markdown typo %}
 {% block title %}{{ site.collective_name }}{% endblock %}
+{% block main_class %}page page--home{% endblock %}
 {% block content %}
-<h1>{{ site.collective_name }}</h1>
-{% if site.presentation %}
-<div class="prose presentation">{{ site.presentation|markdown }}</div>
-{% endif %}
+{% comment %}L'accueil d'un visiteur commence par ce qui se passe : le prochain rendez-vous en
+affiche (toute l'affiche mène à sa fiche), puis les suivants comme un programme. Sans rendez-vous
+à venir, l'affiche le dit et la liste montre les derniers passés. Qui nous sommes vient ensuite.{% endcomment %}
+<h1 class="visually-hidden">{{ site.collective_name }}</h1>
 
-{% comment %}L'accueil d'un visiteur : qui nous sommes, quand et où nous voir. Le détail est dans
-l'agenda et les actualités, que la barre de navigation met en premier.{% endcomment %}
-<section class="home-section" aria-labelledby="a-venir">
-  <div class="section-head">
-    <h2 id="a-venir">Prochains rendez-vous</h2>
-    <a href="{% url 'agenda:public_list' %}">Tout l'agenda →</a>
-  </div>
-  {% if events %}
-  <ul class="event-list event-list--grid">
-    {% for event in events %}
-    <li class="event-card" {% if event.public_color %}style="--room-color: {{ event.public_color }}"{% endif %}>
-      <p class="event-card__time">{{ event.start|date_fr:"l j F"|capfirst }} · {{ event.start|time:"H:i" }} – {{ event.end|time:"H:i" }}</p>
-      <h3 class="event-card__title"><a href="{% url 'agenda:public_detail' event.pk %}">{{ event.title }}</a></h3>
-      <p class="event-card__meta">{{ event.place_label }}</p>
-    </li>
-    {% endfor %}
+{% if next_event %}
+<article class="affiche{% if next_event.title|length > 60 %} affiche--long{% endif %}" aria-labelledby="prochain">
+  <h2 id="prochain"><a href="{% url 'agenda:public_detail' next_event.pk %}">{{ next_event.title|insecables }}</a></h2>
+  <p class="affiche__facts"><span>{{ next_event.start|date_fr:"l j F" }}</span><span class="affiche__sep"> · </span><span class="nowrap">{{ next_event.start|time:"H:i" }} – {{ next_event.end|time:"H:i" }}</span>{% if next_event.place_label %}<span class="affiche__sep"> · </span><span>{{ next_event.place_label|insecables }}</span>{% endif %}</p>
+  {% if next_event.description %}<p class="affiche__text">{{ next_event.description|truncatewords:45 }}</p>{% endif %}
+</article>
+
+{% if following %}
+<section class="programme" aria-labelledby="ensuite">
+  <h2 id="ensuite">Ensuite</h2>
+  <ul class="programme__list">
+    {% for event in following %}{% include "public/_programme_item.html" %}{% endfor %}
   </ul>
-  {% else %}
-  <div class="empty-state"><p>Aucun rendez-vous public annoncé pour l'instant.</p><p>Pour être prévenu·e des prochains, <a href="{% url 'agenda:public_ics' %}">abonnez-vous à l'agenda</a>.</p></div>
-  {% endif %}
+</section>
+{% endif %}
+<p class="programme__more"><a href="{% url 'agenda:public_list' %}">Tout l'agenda : {{ upcoming_count }} rendez-vous à venir</a></p>
+
+{% else %}
+<section class="affiche affiche--empty" aria-labelledby="prochain">
+  <h2 id="prochain">Le prochain programme se prépare</h2>
+  <p class="affiche__text">Aucun nouveau rendez-vous n'est encore annoncé. Abonnez-vous à l'agenda : les prochains arriveront d'eux-mêmes dans votre calendrier.</p>
+  <p class="affiche__actions"><a class="button" href="{% url 'agenda:public_ics' %}">S'abonner à l'agenda</a> <a class="button button--secondary" href="{% url 'ideas:propose' %}">Proposer un événement</a></p>
 </section>
 
+{% if past_events %}
+<section class="programme" aria-labelledby="derniers">
+  <h2 id="derniers">Nos derniers rendez-vous</h2>
+  <ul class="programme__list">
+    {% for event in past_events %}{% include "public/_programme_item.html" with past=True %}{% endfor %}
+  </ul>
+</section>
+<p class="programme__more"><a href="{% url 'agenda:public_list' %}">Tout l'agenda</a></p>
+{% endif %}
+{% endif %}
+
 {% if permanences %}
-<section class="home-section" aria-labelledby="permanences">
+<section class="programme" aria-labelledby="permanences">
   <h2 id="permanences">Où nous trouver</h2>
-  <p class="hint">Quelqu'un du collectif sera là, passez nous voir.</p>
-  <ul class="permanence-list">
+  <p class="programme__hint">Quelqu'un du collectif sera là, passez nous voir.</p>
+  <ul class="programme__list">
     {% for day in permanences %}
-    <li>
-      <strong>{{ day.day|date_fr:"l j F"|capfirst }}</strong>
-      <ul>
-        {% for label, texts in day.slots %}<li>{{ label }}{% if texts %} : {{ texts|join:" ; " }}{% endif %}</li>{% endfor %}
+    <li class="programme__item">
+      <p class="programme__when">{{ day.day|date_fr:"D"|capfirst }}. {{ day.day|date_fr:"j F" }}</p>
+      <ul class="programme__slots">
+        {% for label, texts in day.slots %}<li>{{ label }}{% if texts %} · {{ texts|join:" ; " }}{% endif %}</li>{% endfor %}
       </ul>
     </li>
     {% endfor %}
@@ -47,41 +61,33 @@ l'agenda et les actualités, que la barre de navigation met en premier.{% endcom
 </section>
 {% endif %}
 
-{% if news or ideas %}
-<div class="public-home">
+<div class="home-columns">
   {% if news %}
   <section aria-labelledby="actualites">
-    <div class="section-head">
-      <h2 id="actualites">Dernière actualité</h2>
-      <a href="{% url 'public:news_list' %}">Toutes →</a>
-    </div>
+    <h2 id="actualites">Dernière actualité</h2>
     {% with post=news.0 %}
-    <article class="news-card">
-      <p class="meta">{{ post.published_at|date_fr:"j F Y" }}</p>
-      <h3><a href="{% url 'public:news_detail' post.slug %}">{{ post.title }}</a></h3>
-      {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
-    </article>
+    <p class="meta">{{ post.published_at|date_fr:"j F Y" }}</p>
+    <h3><a href="{% url 'public:news_detail' post.slug %}">{{ post.title }}</a></h3>
+    {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
     {% endwith %}
+    <p><a href="{% url 'public:news_list' %}">Toutes les actualités</a></p>
   </section>
   {% endif %}
+  <section aria-labelledby="qui">
+    <h2 id="qui">Qui sommes-nous</h2>
+    {% if site.presentation %}<div class="prose presentation">{{ site.presentation|markdown }}</div>{% endif %}
+    <p class="actions"><a class="button" href="{% url 'ideas:propose' %}">Proposer une idée</a> <a class="button button--secondary" href="{% url 'public:contact' %}">Nous écrire</a></p>
+  </section>
   {% if ideas %}
   <section aria-labelledby="idees">
-    <div class="section-head">
-      <h2 id="idees">Idées en cours</h2>
-      <a href="{% url 'ideas:public_list' %}">Toutes →</a>
-    </div>
+    <h2 id="idees">Idées en cours</h2>
     <ul class="poll-list">
       {% for idea in ideas %}
       <li><a href="{% url 'ideas:public_detail' idea.pk %}">{{ idea.title }}</a> <span class="meta">· {{ idea.get_kind_display|lower }}</span></li>
       {% endfor %}
     </ul>
+    <p><a href="{% url 'ideas:public_list' %}">Toutes les idées</a></p>
   </section>
   {% endif %}
 </div>
-{% endif %}
-
-<aside class="callout callout--actions">
-  <p>Vous voulez organiser quelque chose avec nous ? Un événement, un projet ou une simple envie.</p>
-  <p class="actions"><a class="button" href="{% url 'ideas:propose' %}">Proposer une idée</a> <a class="button button--secondary" href="{% url 'public:contact' %}">Nous écrire</a></p>
-</aside>
 {% endblock %}
