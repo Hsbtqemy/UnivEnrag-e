@@ -1,7 +1,7 @@
 import io
 import json
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from itertools import groupby
 
 import segno
@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST, require_safe
 from apps.accounts.capabilities import is_manager, require_capability
 from apps.actors.services import get_or_create_for_name
 from apps.core.access import public_view
-from apps.core.dates import from_wall_clock, to_wall_clock
+from apps.core.dates import combine, from_wall_clock, to_wall_clock
 from apps.core.models import SiteSettings
 from apps.ideas import services as ideas_services
 from apps.ideas.models import Idea, IdeaSlot
@@ -248,32 +248,77 @@ def public_ics(request):
 # --- Interne ------------------------------------------------------------------------------
 
 
-@require_safe
-def home(request):
-    """Accueil des membres : prochains événements, provisoires compris (marqués comme tels)."""
-    now = timezone.now()
+HOME_DAYS = 7  # « Les sept prochains jours » sur l'accueil des membres
+
+
+@dataclass
+class HomeDay:
+    day: date
+    events: list
+
+
+def _home_idea_news(actor, now):
+    """Les idées de la personne qui ont une date à venir : provisoire ou au programme."""
+    if actor is None:
+        return []
     events = (
         Event.objects.active()
-        .filter(end__gte=now, start__lte=now + timedelta(days=60))
-        .select_related("owner", "room", "space")
-        .order_by("start")[:20]
+        .filter(idea__owner=actor, start__gte=now)
+        .select_related("idea")
+        .order_by("start")
     )
-    monday = presences_services.week_start(timezone.localdate())
+    seen, news = set(), []
+    for event in events:
+        if event.idea_id not in seen:
+            seen.add(event.idea_id)
+            news.append(event)
+    return news[:3]
+
+
+@require_safe
+def home(request):
+    """Accueil des membres : aujourd'hui d'abord, puis ce qu'il y a à faire, puis les sept
+    jours qui viennent, chacun écrit une seule fois. Provisoires compris, marqués."""
+    now = timezone.now()
+    today = timezone.localdate()
+    tomorrow = today + timedelta(days=1)
+    upcoming = Event.objects.active().select_related("owner", "room", "space")
+    today_events = list(
+        upcoming.overlapping(combine(today, time.min), combine(tomorrow, time.min)).order_by(
+            "start"
+        )
+    )
+    for event in today_events:
+        event.is_over = event.end <= now
+        event.is_now = event.start <= now < event.end
+    week = list(
+        upcoming.filter(
+            start__gte=combine(tomorrow, time.min),
+            start__lt=combine(tomorrow + timedelta(days=HOME_DAYS), time.min),
+        ).order_by("start")
+    )
+    days = [
+        HomeDay(day, list(events))
+        for day, events in groupby(week, key=lambda e: timezone.localtime(e.start).date())
+    ]
+    next_event = None
+    if not today_events:
+        next_event = week[0] if week else upcoming.filter(start__gte=now).order_by("start").first()
     return render(
         request,
         "agenda/home.html",
         {
-            "events": events,
+            "today": today,
+            "today_events": today_events,
+            "next_event": next_event,
+            "days": days,
+            "here": presences_services.today(today),
+            "idea_news": _home_idea_news(request.actor, now),
             "open_polls": (
                 Poll.objects.filter(is_closed=False).select_related("owner")[:5]
                 if settings.POLLS_ENABLED
                 else []
             ),
-            "presence_count": presences_services.count_people(monday),
-            "idea_count": Idea.objects.filter(
-                status__in=[Idea.Status.NEW, Idea.Status.PREPARING, Idea.Status.PLANNED]
-            ).count(),
-            "to_place": Idea.objects.to_place().count(),
         },
     )
 

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Votre nom — {{ site.collective_name }}{% endblock %}
+{# Pas de « Indiquer votre nom » dans l'en-tête : on est sur la page qui le demande. #}
+{% block whoami %}{% endblock %}
 {% block content %}
 <h1>Votre nom</h1>
-<p class="lead">Ce nom accompagne vos contributions : événements, idées, réactions. Il est retenu par ce navigateur seulement, et vous pouvez le changer à tout moment.</p>
+<p class="lead">Ce nom accompagne vos contributions : événements, idées, réactions. Vous pouvez le changer à tout moment.</p>
 <form method="post" class="form form--narrow">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">

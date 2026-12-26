@@ -673,10 +673,47 @@ a.badge { text-decoration: none; }
 .form .answer-slot { margin: 0; padding: .6rem .75rem; }
 .answer-slot div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 .answer-slot label { display: flex; gap: .3rem; align-items: center; font-weight: 400; }
-.home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin: 1rem 0 2rem; }
-.home-card { display: grid; gap: .2rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; color: var(--text); }
-.home-card strong { color: var(--accent); }
-.home-card span { color: var(--muted); font-size: .92rem; }
+/* Accueil des membres : aujourd'hui d'abord, au trait de l'affiche publique, puis « À faire »
+   et les sept prochains jours, chaque jour écrit une seule fois. */
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 1.25rem; }
+.home-head h1 { margin: 0; }
+.home-head .button { margin: 0; }
+.home-today { margin: 0 0 1.75rem; padding: 1.1rem 1.3rem 1.2rem; background: var(--surface); border: 3px solid var(--text); }
+.home-today h2 { margin: 0 0 .8rem; padding: 0 0 .45rem; border-bottom: 4px solid var(--text); font-size: 1.05rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.home-today ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+.home-today li { display: grid; grid-template-columns: 5.2rem 1fr; gap: .2rem .9rem; align-items: baseline; }
+.home-today__time { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.home-today__time small { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.home-today h3 { display: inline; margin: 0; font-size: 1.12rem; }
+.home-today h3 a { color: var(--text); text-decoration: none; }
+.home-today h3 a:hover, .home-today h3 a:focus-visible { text-decoration: underline; }
+.home-today li p { margin: .1rem 0 0; color: var(--muted); font-size: .92rem; }
+.home-today__over { opacity: .6; }
+.home-today__now { display: inline-block; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: var(--text); color: var(--surface); font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; vertical-align: .15em; }
+.home-today__empty { margin: 0; font-size: 1.05rem; }
+.home-today__empty a { font-weight: 700; }
+.home-today__here { margin: 1rem 0 0; padding: .75rem 0 0; border-top: 1px solid var(--border); font-size: .95rem; }
+.home-todo { margin: 0 0 1.75rem; padding: .8rem 1rem; background: var(--surface); border-left: 5px solid var(--warning); border-radius: 0 var(--radius) var(--radius) 0; }
+.home-todo h2 { margin: 0 0 .35rem; font-size: 1rem; }
+.home-todo ul { margin: 0; padding-left: 1.1rem; }
+.home-todo li { margin: .2rem 0; }
+.home-week h2 { margin: 0 0 .6rem; font-size: 1.25rem; }
+.home-day { display: grid; grid-template-columns: 7.5rem 1fr; gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--border); }
+.home-day h3 { margin: 0; font-size: .95rem; font-weight: 800; line-height: 1.35; }
+.home-day h3 span { display: block; font-weight: 500; color: var(--muted); }
+.home-day ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.home-day li { padding-left: .65rem; border-left: 4px solid var(--room-color, var(--border)); }
+.home-day li.event-card--provisional { border-left-style: dashed; }
+.home-day li b { margin-right: .35rem; font-variant-numeric: tabular-nums; }
+.home-day li a { font-weight: 600; }
+.home-day li p { margin: 0; color: var(--muted); font-size: .88rem; }
+.home-week__all { display: inline-block; margin: .9rem 0 0; font-weight: 700; }
+@media (max-width: 40rem) {
+  .home-today { padding: 1rem; }
+  .home-today li { grid-template-columns: 4.3rem 1fr; }
+  .home-day { grid-template-columns: 1fr; gap: .35rem; }
+  .home-day h3 span { display: inline; margin-left: .3rem; }
+}
 
 /* --- Lot E : idées des membres, programmation ouverte ------------------------------- */
 .hide-warnings .ec-event.ev-warning { box-shadow: none; }

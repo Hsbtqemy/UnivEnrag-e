@@ -51,10 +51,10 @@
     </div>
     {% if not nav.public %}
     <div class="site-header__tools">
-      <p class="whoami">
+      {% block whoami %}<p class="whoami">
         {% if request.actor_name or request.actor %}Vous : <strong>{% if request.actor_name %}{{ request.actor_name }}{% else %}{{ request.actor.display_name }}{% endif %}</strong> · <a href="{% url 'actors:name' %}?next={{ request.get_full_path|urlencode }}">changer</a>
         {% else %}<a href="{% url 'actors:name' %}?next={{ request.get_full_path|urlencode }}">Indiquer votre nom</a>{% if is_manager %} <span class="meta">(il signe vos actions dans l'agenda et les idées)</span>{% endif %}{% endif %}
-      </p>
+      </p>{% endblock %}
     </div>
     {% endif %}
   </header>

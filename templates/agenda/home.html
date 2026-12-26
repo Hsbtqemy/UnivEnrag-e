@@ -1,40 +1,74 @@
 {% extends "base.html" %}
-{% load dates_fr %}
+{% load dates_fr reports %}
 {% block title %}Accueil — {{ site.collective_name }}{% endblock %}
+{# Sans nom, l'encadré ci-dessous le demande : pas de second lien dans l'en-tête. #}
+{% block whoami %}{% if request.actor_name or request.actor or is_manager %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if request.actor_name %}Bonjour {{ request.actor_name }}{% else %}Bienvenue{% endif %}</h1>
-{% if not request.actor_name %}
+<div class="home-head">
+  <h1>{% if request.actor_name %}Bonjour {{ request.actor_name }}{% elif request.actor %}Bonjour {{ request.actor.display_name }}{% else %}Bienvenue{% endif %}</h1>
+  {% if can_edit_agenda %}<p class="actions"><a class="button" href="{% url 'agenda:new' %}">+ Nouvel événement</a> <a class="button button--secondary" href="{% url 'ideas:new' %}">+ Déposer une idée</a></p>
+  {% else %}<a class="button" href="{% url 'ideas:new' %}">+ Proposer un événement ou une idée</a>{% endif %}
+</div>
+{% if not request.actor_name and not request.actor and not is_manager %}
 <p class="notice">Pour participer, <a href="{% url 'actors:name' %}?next={{ request.get_full_path|urlencode }}">indiquez votre nom ou un pseudo</a>. Pas de compte ni de mot de passe : votre navigateur le retient. Première visite ? <a href="{% url 'core:help' %}">Comment ça marche</a>.</p>
 {% endif %}
 
-<p class="actions">{% if can_edit_agenda %}<a class="button" href="{% url 'agenda:new' %}">+ Nouvel événement</a> <a class="button" href="{% url 'ideas:new' %}">+ Déposer une idée</a>{% else %}<a class="button" href="{% url 'ideas:new' %}">+ Proposer un événement ou une idée</a>{% endif %}</p>
-
-<div class="home-cards">
-  <a class="home-card" href="{% url 'ideas:list' %}"><strong>Idées et projets</strong><span>{{ idea_count }} en cours{% if to_place %}, {{ to_place }} à placer dans l'agenda{% endif %}</span></a>
-  <a class="home-card" href="{% url 'presences:board' %}"><strong>Qui est là ?</strong><span>{{ presence_count }} personne{{ presence_count|pluralize }} {{ presence_count|pluralize:"a,ont" }} annoncé {{ presence_count|pluralize:"sa,leur" }} présence cette semaine</span></a>
-  {% if polls_enabled %}<a class="home-card" href="{% url 'polls:list' %}"><strong>Sondages de dates</strong><span>{% if open_polls %}{{ open_polls|length }} en cours{% else %}aucun en cours{% endif %}</span></a>{% endif %}
-</div>
-{% if open_polls %}
-<section aria-labelledby="sondages">
-  <h2 id="sondages">Sondages en cours</h2>
-  <ul class="poll-list">{% for poll in open_polls %}<li><a href="{% url 'polls:detail' poll.pk %}">{{ poll.title }}</a> <span class="meta">· {{ poll.owner.display_name }}</span></li>{% endfor %}</ul>
-</section>
-{% endif %}
-
-<section aria-labelledby="prochains">
-  <h2 id="prochains">Prochains événements</h2>
-  {% if events %}
-  <ul class="event-list">
-    {% for event in events %}
-    <li class="event-card event-card--{{ event.status }}" style="--room-color: {{ event.display_color }}">
-      <p class="event-card__time">{{ event.start|date_fr:"l j F"|capfirst }} · {{ event.start|time:"H:i" }} – {{ event.end|time:"H:i" }}{% if event.status == "provisional" %} · <span class="badge">provisoire</span>{% endif %}</p>
-      <h3 class="event-card__title"><a href="{% url 'agenda:detail' event.pk %}">{{ event.title }}</a></h3>
-      <p class="event-card__meta">{{ event.place_label }} · Porté par {{ event.owner.display_name }}</p>
+<section class="home-today" aria-labelledby="aujourdhui">
+  <h2 id="aujourdhui">Aujourd'hui · {{ today|date_fr:"l j F" }}</h2>
+  {% if today_events %}
+  <ul>
+    {% for event in today_events %}
+    <li{% if event.is_over %} class="home-today__over"{% endif %}>
+      <span class="home-today__time">{{ event.start|time:"H:i" }}<small>{{ event.end|time:"H:i" }}</small></span>
+      <div>
+        <h3><a href="{% url 'agenda:detail' event.pk %}">{{ event.title }}</a></h3>
+        {% if event.is_now %}<span class="home-today__now">en cours</span>{% endif %}
+        {% if event.status == "provisional" %} <span class="badge">provisoire</span>{% endif %}
+        <p>{{ event.place_label }} · {% if event.is_over %}terminé{% else %}Porté par {{ event.owner.display_name }}{% endif %}</p>
+      </div>
     </li>
     {% endfor %}
   </ul>
+  {% elif next_event %}
+  <p class="home-today__empty">Rien de prévu aujourd'hui. Prochain rendez-vous : <a href="{% url 'agenda:detail' next_event.pk %}">{{ next_event.title }}</a>, {{ next_event.start|date_fr:"l j F" }} à {{ next_event.start|time:"H:i" }}, {{ next_event.place_label }}.</p>
   {% else %}
-  <p class="empty">Rien de prévu dans les deux mois qui viennent.</p>
+  <p class="home-today__empty">Rien de prévu pour l'instant.</p>
   {% endif %}
+  <p class="home-today__here"><strong>Sur place :</strong>
+    {% for moment, names in here.moments %}{% if not forloop.first %} ; {% endif %}{{ moment }}, {{ names }}{% empty %}personne ne l'a annoncé{% endfor %}{% for text in here.permanences %}{% if forloop.first %} · permanence publique{% endif %}{% if text %} {{ text }}{% endif %}{% if not forloop.last %},{% endif %}{% endfor %}.
+    <a href="{% url 'presences:board' %}">Qui est là ?</a></p>
+</section>
+
+{% reports_to_write request.actor as reports_todo %}
+{% if reports_todo.mine or reports_todo.others or idea_news or open_polls %}
+<section class="home-todo" aria-labelledby="a-faire">
+  <h2 id="a-faire">À faire</h2>
+  <ul>
+    {% for event in reports_todo.mine %}<li>Compte rendu à écrire : <a href="{% url 'reports:edit' event.pk %}">{{ event.title }}</a>, {{ event.start|date_fr:"l j F" }}</li>{% endfor %}
+    {% if reports_todo.others %}<li><a href="{% url 'reports:list' %}">{% if reports_todo.mine %}{{ reports_todo.others }} autre{{ reports_todo.others|pluralize }}{% else %}{{ reports_todo.others }} événement{{ reports_todo.others|pluralize }} récent{{ reports_todo.others|pluralize }}{% endif %}</a> {{ reports_todo.others|pluralize:"attend,attendent" }} {{ reports_todo.others|pluralize:"son,leur" }} compte rendu</li>{% endif %}
+    {% for event in idea_news %}<li>Votre idée <a href="{% url 'ideas:detail' event.idea_id %}">« {{ event.idea.title }} »</a> {% if event.status == "provisional" %}a une date provisoire{% else %}est au programme{% endif %} : {{ event.start|date_fr:"l j F" }}</li>{% endfor %}
+    {% for poll in open_polls %}<li>Sondage de dates : <a href="{% url 'polls:detail' poll.pk %}">{{ poll.title }}</a> <span class="meta">· {{ poll.owner.display_name }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="home-week" aria-labelledby="prochains">
+  <h2 id="prochains">Les sept prochains jours</h2>
+  {% for day in days %}
+  <div class="home-day">
+    <h3>{{ day.day|date_fr:"l"|capfirst }}<span>{{ day.day|date_fr:"j F" }}</span></h3>
+    <ul>
+      {% for event in day.events %}
+      <li class="event-card--{{ event.status }}" style="--room-color: {{ event.display_color }}">
+        <b>{{ event.start|time:"H:i" }}</b><a href="{% url 'agenda:detail' event.pk %}">{{ event.title }}</a>{% if event.status == "provisional" %} <span class="badge">provisoire</span>{% endif %}
+        <p>{{ event.place_label }} · Porté par {{ event.owner.display_name }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <p class="empty">Rien de prévu dans les sept jours qui viennent.</p>
+  {% endfor %}
+  <a class="home-week__all" href="{% url 'agenda:calendar' %}">Tout l'agenda →</a>
 </section>
 {% endblock %}
