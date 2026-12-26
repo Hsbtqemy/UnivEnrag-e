@@ -57,3 +57,13 @@ def public_event_report(event):
         "body_html": render_markdown(report.body) if report else "",
         "authors": report.authors(public=True) if report else [],
     }
+
+
+@register.simple_tag
+def reports_to_write(actor):
+    """Pour « À faire » sur l'accueil des membres : les comptes rendus qui manquent aux
+    événements que porte `actor`, et combien d'autres en attendent un (décision 29 : tout
+    membre peut les écrire)."""
+    events = list(services.to_write().select_related("owner"))
+    mine = [e for e in events if actor is not None and e.owner_id == actor.pk]
+    return {"mine": mine[:3], "others": len(events) - len(mine[:3])}

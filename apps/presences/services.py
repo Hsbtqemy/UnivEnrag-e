@@ -208,6 +208,49 @@ def public_permanences(days: int = 14) -> list[PublicDay]:
     ]
 
 
+def _and_list(names: list[str]) -> str:
+    """« Nora », « Nora et Yanis », « Nora, Camille et Yanis »."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " et " + names[-1]
+
+
+@dataclass
+class Today:
+    """Qui est là aujourd'hui, pour l'accueil des membres : une phrase par moment, et les
+    permanences publiques du jour (heures et lieu)."""
+
+    moments: list  # paires (« le matin », « Nora Diallo et Yanis Benali »)
+    permanences: list[str]  # « 14:00 – 18:00, Salle du collectif », ou « » sans détail
+
+
+MOMENT_WORDS = {
+    Presence.Period.MORNING: "le matin",
+    Presence.Period.AFTERNOON: "l'après-midi",
+    Presence.Period.EVENING: "le soir",
+}
+
+
+def today(day: date | None = None) -> Today:
+    day = day or timezone.localdate()
+    presences = list(
+        Presence.objects.filter(day=day).select_related("actor").order_by("actor__display_name")
+    )
+    moments = []
+    for period in PERIODS:
+        names = [p.actor.display_name for p in presences if p.period == period.value]
+        if names:
+            moments.append((MOMENT_WORDS[period], _and_list(names)))
+    permanences = []
+    for p in presences:
+        if p.is_open:
+            text = _public_text(p.start_time, p.end_time, p.place)
+            if text not in permanences:
+                permanences.append(text)
+    # Une permanence sans heure ni lieu se dit sans détail, une seule fois.
+    if len(permanences) > 1 and "" in permanences:
+        permanences.remove("")
+    return Today(moments, permanences)
+
+
 def count_people(monday: date) -> int:
     return (
         Presence.objects.filter(day__gte=monday, day__lte=monday + timedelta(days=6))
